@@ -40,6 +40,7 @@ test.describe( 'MCP content editing', () => {
 
 			expect( read.isError, `read failed: ${ read.text }` ).toBe( false );
 			expect( typeof read.data.content_sha256 ).toBe( 'string' );
+			expect( read.data.guidance ).toContain( '_content_edits' );
 
 			const edit = ( edits, hash ) =>
 				client.callTool( 'rest-api-write', {
