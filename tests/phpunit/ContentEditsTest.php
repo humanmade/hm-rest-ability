@@ -16,6 +16,8 @@ use function HM\ContentEdits\nesting_errors;
 use function HM\RestApiAbilities\check_permission;
 use function HM\RestApiAbilities\execute;
 
+use const HM\RestApiAbilities\CONTENT_EDITS_GUIDANCE;
+
 class ContentEditsTest extends TestCase {
 
 	private const ROUTE = '/wp/v2/pages/12';
@@ -515,6 +517,14 @@ class ContentEditsTest extends TestCase {
 		$this->assertSame( hash( 'sha256', $this->markup() ), $result['content_sha256'] );
 	}
 
+	public function test_execute_explains_partial_edits_alongside_the_hash(): void {
+		$result = execute( [ 'method' => 'GET', 'route' => self::ROUTE, 'params' => [ 'context' => 'edit' ] ] );
+
+		$this->assertSame( CONTENT_EDITS_GUIDANCE, $result['guidance'] );
+		$this->assertStringContainsString( '_content_edits', $result['guidance'] );
+		$this->assertStringContainsString( '_content_sha256', $result['guidance'] );
+	}
+
 	public function test_execute_returns_the_hash_when_the_content_is_trimmed(): void {
 		Functions\when( 'apply_filters' )->alias(
 			static fn ( string $tag, $value ) => 'hm_rest_ability_max_response_bytes' === $tag ? 50 : $value
@@ -567,5 +577,6 @@ class ContentEditsTest extends TestCase {
 		$result = execute( [ 'method' => 'GET', 'route' => self::ROUTE ] );
 
 		$this->assertArrayNotHasKey( 'content_sha256', $result );
+		$this->assertArrayNotHasKey( 'guidance', $result );
 	}
 }

@@ -123,6 +123,15 @@ class RestApiAbilitiesTest extends TestCase {
 		$this->assertStringNotContainsString( 'Confirm with the user before calling', $registered['rest-api/read']['description'] );
 	}
 
+	public function test_the_write_tool_tells_clients_about_partial_content_edits(): void {
+		$registered = $this->register_and_capture();
+
+		$this->assertStringContainsString( '_content_edits', $registered['rest-api/write']['description'] );
+		$this->assertStringContainsString( '_content_sha256', $registered['rest-api/write']['description'] );
+		$this->assertStringContainsString( '_content_edits', $registered['rest-api/write']['input_schema']['properties']['params']['description'] );
+		$this->assertStringNotContainsString( '_content_edits', $registered['rest-api/delete']['description'] );
+	}
+
 	public function test_register_ability_shares_one_output_schema_across_the_tools(): void {
 		foreach ( $this->register_and_capture() as $args ) {
 			$this->assertSame( output_schema(), $args['output_schema'] );

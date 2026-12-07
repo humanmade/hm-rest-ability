@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Tell clients about partial content edits where they will see it. The `rest-api/write` description and its `params` description now name `_content_edits` and `_content_sha256`, and a response that carries `content_sha256` also carries `guidance` on how to use it. Before, only `OPTIONS` guidance and the output schema mentioned them, and agents that went straight to a `GET` resent whole posts. In `inc/rest-api-abilities.php`.
+
 ## [1.1.0] - 2026-11-18
 
 ### Added

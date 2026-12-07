@@ -34,6 +34,12 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 const MAX_RESPONSE_BYTES = 50000;
 
+/**
+ * Guidance returned with content_sha256, so a client that has just read
+ * content learns it can edit part of it without sending all of it back.
+ */
+const CONTENT_EDITS_GUIDANCE = 'To change part of this content, write to the same route with params _content_sha256 set to content_sha256 and _content_edits set to a list of {old_string, new_string, expected_matches}, in place of content. Each old_string must match exactly expected_matches times, 1 by default.';
+
 add_action( 'wp_abilities_api_categories_init', __NAMESPACE__ . '\\register_category' );
 add_action( 'wp_abilities_api_init', __NAMESPACE__ . '\\register_ability' );
 add_filter( 'mcp_adapter_default_server_config', __NAMESPACE__ . '\\filter_mcp_server_config' );
@@ -82,7 +88,7 @@ function tool_definitions(): array {
 			'label'       => 'Write REST API',
 			'methods'     => [ 'POST', 'PUT', 'PATCH' ],
 			'description' => sprintf(
-				'Create or update data through any WordPress REST API endpoint internally. Use rest-api/read first to find the route and its parameters — changes take effect on the live site immediately. Responses are capped at %d bytes and trimmed when they exceed it, so narrow them with _fields. Confirm with the user before calling, and say what will change.',
+				'Create or update data through any WordPress REST API endpoint internally. Use rest-api/read first to find the route and its parameters — changes take effect on the live site immediately. To change part of a post\'s content, send _content_edits and _content_sha256 in params instead of content. GET the item with context=edit for its content_sha256, then list each change as {old_string, new_string}. Responses are capped at %d bytes and trimmed when they exceed it, so narrow them with _fields. Confirm with the user before calling, and say what will change.',
 				$max_bytes
 			),
 			'annotations' => [
@@ -157,7 +163,7 @@ function input_schema( array $methods ): array {
 			],
 			'params' => [
 				'type'                 => 'object',
-				'description'          => 'Query params (GET/DELETE) or body params (POST/PUT/PATCH). Pass _fields to limit which fields come back.',
+				'description'          => 'Query params (GET/DELETE) or body params (POST/PUT/PATCH). Pass _fields to limit which fields come back. On a write, pass _content_edits and _content_sha256 in place of content to change part of a post\'s content.',
 				'additionalProperties' => true,
 			],
 		],
@@ -221,7 +227,7 @@ function output_schema(): array {
 			],
 			'guidance'    => [
 				'type'        => 'string',
-				'description' => 'Advice on calling a route that changes site settings or access, or that deletes data. Returned by OPTIONS.',
+				'description' => 'Advice on calling a route that changes site settings or access, or that deletes data, returned by OPTIONS. Also returned with content_sha256, to explain partial content edits.',
 			],
 		],
 		'additionalProperties' => true,
@@ -496,6 +502,7 @@ function execute( array $input ): array {
 
 	if ( null !== $content_raw ) {
 		$result['content_sha256'] = hash( 'sha256', $content_raw );
+		$result['guidance']       = CONTENT_EDITS_GUIDANCE;
 	}
 
 	if ( isset( $capped['truncated'] ) ) {
